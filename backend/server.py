@@ -619,7 +619,12 @@ async def create_diet_plan(request: DietPlanGenerationRequest):
         created_by="ai"
     )
     
-    await db.diet_plans.insert_one(diet_plan.dict())
+    # Convert dates to strings for MongoDB
+    plan_dict = diet_plan.dict()
+    plan_dict["start_date"] = diet_plan.start_date.isoformat()
+    plan_dict["end_date"] = diet_plan.end_date.isoformat()
+    
+    await db.diet_plans.insert_one(plan_dict)
     return {**plan_data, "plan_id": diet_plan.id}
 
 
@@ -675,10 +680,13 @@ async def create_daily_log(log: DailyLog):
         "date": log.date.isoformat()
     })
     
+    log_dict = log.dict()
+    log_dict["date"] = log.date.isoformat()  # Convert date to string
+    
     if existing:
-        await db.daily_logs.replace_one({"id": existing["id"]}, log.dict())
+        await db.daily_logs.replace_one({"id": existing["id"]}, log_dict)
     else:
-        await db.daily_logs.insert_one(log.dict())
+        await db.daily_logs.insert_one(log_dict)
     
     return log
 
@@ -726,7 +734,9 @@ async def update_water_intake(update: WaterIntakeUpdate):
                 calories=0, protein=0, carbs=0, fat=0
             )
         )
-        await db.daily_logs.insert_one(new_log.dict())
+        log_dict = new_log.dict()
+        log_dict["date"] = update.date.isoformat()  # Convert date to string
+        await db.daily_logs.insert_one(log_dict)
     
     return {"success": True, "water_intake_ml": update.amount_ml}
 
@@ -753,7 +763,9 @@ async def update_weight(update: WeightUpdate):
                 calories=0, protein=0, carbs=0, fat=0
             )
         )
-        await db.daily_logs.insert_one(new_log.dict())
+        log_dict = new_log.dict()
+        log_dict["date"] = update.date.isoformat()  # Convert date to string
+        await db.daily_logs.insert_one(log_dict)
     
     return {"success": True, "weight_kg": update.weight_kg}
 
